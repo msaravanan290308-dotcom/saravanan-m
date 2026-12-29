@@ -1,0 +1,566 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile and default academic settings isolated per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "collegeName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "universityName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "degree": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "yearOfStudy": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "defaultSemester": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "defaultExamPattern": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Saved college subject and exam configuration belonging to a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "collegeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "universityName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "degree": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "yearOfStudy": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "semester": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "subjectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "subjectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "examType": {
+          "type": "string",
+          "enum": ["Internal Assessment", "Model Exam", "Semester Exam"]
+        },
+        "examPattern": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "totalMarks": {
+          "type": "number"
+        },
+        "syllabusUnits": {
+          "type": "array",
+          "description": "Up to 12 syllabus unit titles or descriptions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "collegeName",
+        "department",
+        "semester",
+        "subjectName",
+        "subjectCode",
+        "examType",
+        "totalMarks",
+        "syllabusUnits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Uploaded study document metadata and bounded extracted text for analysis.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Previous-Year Paper",
+            "Question Bank",
+            "Class Notes",
+            "Lecturer Important Questions",
+            "Syllabus PDF",
+            "Model Exam Paper",
+            "Assignment"
+          ]
+        },
+        "extractedText": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "pageCount": {
+          "type": "number"
+        },
+        "extractionStatus": {
+          "type": "string",
+          "enum": ["Ready", "Needs OCR", "Failed"]
+        },
+        "extractionMethod": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "examYear": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "subjectId",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "category",
+        "extractedText",
+        "extractionStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalysisReport": {
+      "title": "AnalysisReport",
+      "description": "Saved exam question prediction analysis summary for a subject.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subjectName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "subjectCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "collegeName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "universityName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "examType": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "totalMarks": {
+          "type": "number"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["ai_verified", "sample_demo"]
+        },
+        "confidenceLevel": {
+          "type": "string",
+          "enum": ["High", "Moderate", "Low"]
+        },
+        "confidenceReason": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "patternSummary": {
+          "type": "string",
+          "maxLength": 2400
+        },
+        "disclaimer": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "paperCount": {
+          "type": "number"
+        },
+        "materialNames": {
+          "type": "array",
+          "description": "Up to 25 source filenames."
+        },
+        "unitSummaries": {
+          "type": "array",
+          "description": "Up to 12 unit summary objects."
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "subjectId",
+        "title",
+        "sourceType",
+        "confidenceLevel",
+        "confidenceReason",
+        "patternSummary",
+        "paperCount",
+        "questionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PredictedQuestion": {
+      "title": "PredictedQuestion",
+      "description": "Individual ranked question inside an analysis report.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "analysisId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionNumber": {
+          "type": "number"
+        },
+        "questionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1800
+        },
+        "subjectName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "unitNumber": {
+          "type": "number"
+        },
+        "unitTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "expectedMarks": {
+          "type": "number"
+        },
+        "marksSupported": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"]
+        },
+        "priorityScore": {
+          "type": "number"
+        },
+        "questionType": {
+          "type": "string",
+          "enum": [
+            "Long Answer",
+            "Short Answer",
+            "Numerical",
+            "Derivation",
+            "Diagram",
+            "Definition"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "appearances": {
+          "type": "number"
+        },
+        "appearancesVerified": {
+          "type": "boolean"
+        },
+        "sourceDocument": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "sourcePage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "relevantNotes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "evidenceKind": {
+          "type": "string",
+          "enum": ["Verified Pattern", "Lecturer Emphasis", "AI Estimate"]
+        },
+        "isRepeated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "analysisId",
+        "questionNumber",
+        "questionText",
+        "unitNumber",
+        "priority",
+        "questionType",
+        "reason",
+        "evidenceKind",
+        "createdAt"
+      ]
+    },
+    "SavedQuestion": {
+      "title": "SavedQuestion",
+      "description": "Bookmarked study question with preparation status and optional AI answer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "subjectName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "subjectCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "analysisId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "questionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1800
+        },
+        "unitNumber": {
+          "type": "number"
+        },
+        "expectedMarks": {
+          "type": "number"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"]
+        },
+        "questionType": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "sourceDocument": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "sourcePage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isPrepared": {
+          "type": "boolean"
+        },
+        "personalNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "aiAnswer": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "subjectName",
+        "questionText",
+        "unitNumber",
+        "priority",
+        "isPrepared",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private student profile and academic defaults."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "Subject" },
+      "description": "Student's saved subjects and exam configurations."
+    },
+    "/users/{userId}/subjects/{subjectId}/materials/{materialId}": {
+      "schema": { "$ref": "StudyMaterial" },
+      "description": "Uploaded material metadata and bounded extracted text."
+    },
+    "/users/{userId}/subjects/{subjectId}/analyses/{analysisId}": {
+      "schema": { "$ref": "AnalysisReport" },
+      "description": "Generated exam prediction analyses for a subject."
+    },
+    "/users/{userId}/subjects/{subjectId}/analyses/{analysisId}/questions/{questionId}": {
+      "schema": { "$ref": "PredictedQuestion" },
+      "description": "Ranked questions belonging to an analysis report."
+    },
+    "/users/{userId}/savedQuestions/{questionId}": {
+      "schema": { "$ref": "SavedQuestion" },
+      "description": "Student's personal study list of bookmarked questions."
+    }
+  }
+}

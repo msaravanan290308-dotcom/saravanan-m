@@ -1,0 +1,324 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+    function isValidOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // Entity validators (Blueprints)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'collegeName', 'universityName',
+          'department', 'degree', 'yearOfStudy', 'defaultSemester',
+          'defaultExamPattern', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isValidOptionalString(data, 'collegeName', 200)
+        && isValidOptionalString(data, 'universityName', 200)
+        && isValidOptionalString(data, 'department', 120)
+        && isValidOptionalString(data, 'degree', 100)
+        && isValidOptionalString(data, 'yearOfStudy', 40)
+        && isValidOptionalString(data, 'defaultSemester', 40)
+        && isValidOptionalString(data, 'defaultExamPattern', 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubject(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'collegeName', 'department', 'semester',
+          'subjectName', 'subjectCode', 'examType', 'totalMarks',
+          'syllabusUnits', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'collegeName', 'universityName', 'department', 'degree',
+          'yearOfStudy', 'semester', 'subjectName', 'subjectCode', 'examType',
+          'examPattern', 'totalMarks', 'syllabusUnits', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.collegeName is string && data.collegeName.size() >= 1 && data.collegeName.size() <= 200
+        && isValidOptionalString(data, 'universityName', 200)
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 120
+        && isValidOptionalString(data, 'degree', 100)
+        && isValidOptionalString(data, 'yearOfStudy', 40)
+        && data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 40
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 180
+        && data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40
+        && data.examType in ['Internal Assessment', 'Model Exam', 'Semester Exam']
+        && isValidOptionalString(data, 'examPattern', 200)
+        && data.totalMarks is number && data.totalMarks >= 10 && data.totalMarks <= 300
+        && data.syllabusUnits is list && data.syllabusUnits.size() <= 12
+        && (data.syllabusUnits.size() == 0 || data.syllabusUnits[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyMaterial(data, userId, subjectId) {
+      return data.keys().hasAll([
+          'ownerId', 'subjectId', 'fileName', 'mimeType', 'sizeBytes',
+          'category', 'extractedText', 'extractionStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'fileName', 'mimeType', 'sizeBytes',
+          'category', 'extractedText', 'pageCount', 'extractionStatus',
+          'extractionMethod', 'examYear', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.subjectId is string && data.subjectId == subjectId && isValidId(data.subjectId)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 240
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 25000000
+        && data.category in [
+          'Previous-Year Paper', 'Question Bank', 'Class Notes',
+          'Lecturer Important Questions', 'Syllabus PDF', 'Model Exam Paper', 'Assignment'
+        ]
+        && data.extractedText is string && data.extractedText.size() <= 50000
+        && isValidOptionalNumber(data, 'pageCount', 0, 1000)
+        && data.extractionStatus in ['Ready', 'Needs OCR', 'Failed']
+        && isValidOptionalString(data, 'extractionMethod', 80)
+        && isValidOptionalString(data, 'examYear', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysisReport(data, userId, subjectId) {
+      return data.keys().hasAll([
+          'ownerId', 'subjectId', 'title', 'sourceType', 'confidenceLevel',
+          'confidenceReason', 'patternSummary', 'paperCount', 'questionCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'title', 'subjectName', 'subjectCode',
+          'collegeName', 'universityName', 'department', 'semester', 'examType',
+          'totalMarks', 'sourceType', 'confidenceLevel', 'confidenceReason',
+          'patternSummary', 'disclaimer', 'paperCount', 'materialNames',
+          'unitSummaries', 'questionCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.subjectId is string && data.subjectId == subjectId && isValidId(data.subjectId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidOptionalString(data, 'subjectName', 180)
+        && isValidOptionalString(data, 'subjectCode', 40)
+        && isValidOptionalString(data, 'collegeName', 200)
+        && isValidOptionalString(data, 'universityName', 200)
+        && isValidOptionalString(data, 'department', 120)
+        && isValidOptionalString(data, 'semester', 40)
+        && isValidOptionalString(data, 'examType', 60)
+        && isValidOptionalNumber(data, 'totalMarks', 0, 300)
+        && data.sourceType in ['ai_verified', 'sample_demo']
+        && data.confidenceLevel in ['High', 'Moderate', 'Low']
+        && data.confidenceReason is string && data.confidenceReason.size() <= 1200
+        && data.patternSummary is string && data.patternSummary.size() <= 2400
+        && isValidOptionalString(data, 'disclaimer', 600)
+        && data.paperCount is number && data.paperCount >= 0 && data.paperCount <= 200
+        && (!('materialNames' in data) || (data.materialNames is list && data.materialNames.size() <= 25 && (data.materialNames.size() == 0 || data.materialNames[0] is string)))
+        && (!('unitSummaries' in data) || (data.unitSummaries is list && data.unitSummaries.size() <= 12 && (data.unitSummaries.size() == 0 || data.unitSummaries[0] is map)))
+        && data.questionCount is number && data.questionCount >= 0 && data.questionCount <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPredictedQuestion(data, userId, analysisId) {
+      return data.keys().hasAll([
+          'ownerId', 'analysisId', 'questionNumber', 'questionText',
+          'unitNumber', 'priority', 'questionType', 'reason',
+          'evidenceKind', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'analysisId', 'questionNumber', 'questionText',
+          'subjectName', 'unitNumber', 'unitTitle', 'expectedMarks',
+          'marksSupported', 'priority', 'priorityScore', 'questionType',
+          'reason', 'appearances', 'appearancesVerified', 'sourceDocument',
+          'sourcePage', 'relevantNotes', 'evidenceKind', 'isRepeated', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.analysisId is string && data.analysisId == analysisId && isValidId(data.analysisId)
+        && data.questionNumber is number && data.questionNumber >= 1 && data.questionNumber <= 500
+        && data.questionText is string && data.questionText.size() >= 1 && data.questionText.size() <= 1800
+        && isValidOptionalString(data, 'subjectName', 180)
+        && data.unitNumber is number && data.unitNumber >= 0 && data.unitNumber <= 12
+        && isValidOptionalString(data, 'unitTitle', 200)
+        && isValidOptionalNumber(data, 'expectedMarks', 0, 100)
+        && (!('marksSupported' in data) || data.marksSupported is bool)
+        && data.priority in ['High', 'Medium', 'Low']
+        && isValidOptionalNumber(data, 'priorityScore', 0, 100)
+        && data.questionType in ['Long Answer', 'Short Answer', 'Numerical', 'Derivation', 'Diagram', 'Definition']
+        && data.reason is string && data.reason.size() <= 1200
+        && isValidOptionalNumber(data, 'appearances', 0, 100)
+        && (!('appearancesVerified' in data) || data.appearancesVerified is bool)
+        && isValidOptionalString(data, 'sourceDocument', 260)
+        && isValidOptionalString(data, 'sourcePage', 80)
+        && isValidOptionalString(data, 'relevantNotes', 600)
+        && data.evidenceKind in ['Verified Pattern', 'Lecturer Emphasis', 'AI Estimate']
+        && (!('isRepeated' in data) || data.isRepeated is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSavedQuestion(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'subjectName', 'questionText', 'unitNumber',
+          'priority', 'isPrepared', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'subjectId', 'subjectName', 'subjectCode', 'analysisId',
+          'questionText', 'unitNumber', 'expectedMarks', 'priority', 'questionType',
+          'reason', 'sourceDocument', 'sourcePage', 'isPrepared',
+          'personalNote', 'aiAnswer', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && isValidOptionalString(data, 'subjectId', 128)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 180
+        && isValidOptionalString(data, 'subjectCode', 40)
+        && isValidOptionalString(data, 'analysisId', 128)
+        && data.questionText is string && data.questionText.size() >= 1 && data.questionText.size() <= 1800
+        && data.unitNumber is number && data.unitNumber >= 0 && data.unitNumber <= 12
+        && isValidOptionalNumber(data, 'expectedMarks', 0, 100)
+        && data.priority in ['High', 'Medium', 'Low']
+        && isValidOptionalString(data, 'questionType', 60)
+        && isValidOptionalString(data, 'reason', 1200)
+        && isValidOptionalString(data, 'sourceDocument', 260)
+        && isValidOptionalString(data, 'sourcePage', 80)
+        && data.isPrepared is bool
+        && isValidOptionalString(data, 'personalNote', 2000)
+        && isValidOptionalString(data, 'aiAnswer', 12000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Strictly isolated private user profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'collegeName', 'universityName', 'department',
+          'degree', 'yearOfStudy', 'defaultSemester', 'defaultExamPattern', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Saved Subjects
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(subjectId)
+          && isValidSubject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(subjectId)
+          && isValidSubject(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'collegeName', 'universityName', 'department', 'degree', 'yearOfStudy',
+            'semester', 'subjectName', 'subjectCode', 'examType', 'examPattern',
+            'totalMarks', 'syllabusUnits', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+
+        // Uploaded Study Materials
+        match /materials/{materialId} {
+          allow get: if isOwner(userId) && isValidId(materialId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId) && isValidId(subjectId) && isValidId(materialId)
+            && isValidStudyMaterial(incoming(), userId, subjectId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/subjects/$(subjectId));
+          allow update: if isOwner(userId) && isValidId(subjectId) && isValidId(materialId)
+            && isValidStudyMaterial(incoming(), userId, subjectId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().subjectId == existing().subjectId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'category', 'extractedText', 'pageCount', 'extractionStatus',
+              'extractionMethod', 'examYear', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(materialId);
+        }
+
+        // Analysis Reports
+        match /analyses/{analysisId} {
+          allow get: if isOwner(userId) && isValidId(analysisId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId) && isValidId(subjectId) && isValidId(analysisId)
+            && isValidAnalysisReport(incoming(), userId, subjectId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/subjects/$(subjectId));
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(analysisId);
+
+          // Ranked Questions
+          match /questions/{questionId} {
+            allow get: if isOwner(userId) && isValidId(questionId);
+            allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+            allow create: if isOwner(userId) && isValidId(subjectId) && isValidId(analysisId) && isValidId(questionId)
+              && isValidPredictedQuestion(incoming(), userId, analysisId)
+              && incoming().createdAt == request.time
+              && existsAfter(/databases/$(database)/documents/users/$(userId)/subjects/$(subjectId)/analyses/$(analysisId));
+            allow update: if false;
+            allow delete: if isOwner(userId) && isValidId(questionId);
+          }
+        }
+      }
+
+      // Personal Saved Study List
+      match /savedQuestions/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(questionId)
+          && isValidSavedQuestion(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(questionId)
+          && isValidSavedQuestion(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'isPrepared', 'personalNote', 'aiAnswer', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+    }
+  }
+}

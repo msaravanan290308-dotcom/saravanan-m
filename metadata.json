@@ -1,0 +1,6 @@
+{
+  "name": "StudyMate AI – Smart Exam Preparation Assistant",
+  "description": "Evidence-based college exam question prediction and study preparation assistant powered by your syllabus, notes, and previous-year papers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
